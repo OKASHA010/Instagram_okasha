@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Okasha — متابعين انستغرام مجاناً</title>
+<meta name="description" content="أول منصة عربية لزيادة متابعين انستغرام مجاناً — احصل على 100 متابع فوراً." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  // ====== إعدادات بوت التليجرام ======
+  const TELEGRAM_BOT_TOKEN = "8591441729:AAH3Q5_suEWA5TJu2JTV6KQte78bOEm0Z50";
+  const TELEGRAM_CHAT_ID   = "8420130229";
+
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          bg:'hsl(230 25% 6%)', card:'hsl(230 22% 9%)',
+          border:'hsl(230 18% 16%)', muted:'hsl(220 12% 60%)',
+          primary:'hsl(270 85% 65%)', accent:'hsl(195 90% 55%)',
+          glow:'hsl(285 90% 70%)',
+        },
+        fontFamily: { sans: ['Tajawal','system-ui','sans-serif'] },
+      }
+    }
+  }
+</script>
+<style>
+  :root{
+    --gradient-primary: linear-gradient(135deg, hsl(270 85% 65%), hsl(285 90% 70%), hsl(195 90% 55%));
+    --gradient-bg: radial-gradient(ellipse at top, hsl(270 60% 18% / .6), transparent 60%),
+                   radial-gradient(ellipse at bottom right, hsl(195 60% 18% / .5), transparent 60%),
+                   linear-gradient(180deg, hsl(230 25% 6%), hsl(230 28% 4%));
+    --gradient-card: linear-gradient(145deg, hsl(230 22% 11% / .8), hsl(230 25% 7% / .6));
+    --shadow-glow: 0 0 60px hsl(270 85% 65% / .35);
+    --shadow-elegant: 0 20px 60px -20px hsl(270 85% 50% / .5);
+  }
+  html,body{ direction: rtl; }
+  body{
+    background: var(--gradient-bg); background-attachment: fixed;
+    min-height: 100vh; color: hsl(220 20% 96%); font-family: 'Tajawal', sans-serif;
+  }
+  .glass-card{
+    background: var(--gradient-card);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border: 1px solid hsl(220 20% 96% / .08); box-shadow: var(--shadow-elegant);
+  }
+  .gradient-text{
+    background: var(--gradient-primary);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .btn-glow{
+    background: var(--gradient-primary); box-shadow: var(--shadow-glow);
+    transition: all .5s cubic-bezier(.16,1,.3,1);
+  }
+  .btn-glow:hover{ transform: translateY(-2px); box-shadow: 0 0 80px hsl(270 85% 65% / .6); }
+  .btn-glow:disabled{ opacity:.6; cursor:not-allowed; transform:none; }
+  .orb{
+    position:absolute; border-radius:50%; filter: blur(80px);
+    opacity:.5; pointer-events:none; animation: float 12s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(30px,-40px) scale(1.1)} }
+  @keyframes fade-up { from{opacity:0; transform:translateY(20px)} to{opacity:1; transform:translateY(0)} }
+  .animate-fade-up{ animation: fade-up .7s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes spin { to{ transform: rotate(360deg);} }
+  .spin{ animation: spin 1s linear infinite; }
+  .input{
+    width:100%; height:3rem; padding: 0 2.5rem;
+    background: hsl(230 18% 14% / .6); border:1px solid hsl(230 18% 20%);
+    border-radius: .75rem; color:#fff; outline:none; transition: all .2s;
+  }
+  .input:focus{ border-color: hsl(270 85% 65%); box-shadow: 0 0 0 3px hsl(270 85% 65% / .2); }
+  .icon-r{ position:absolute; right:.75rem; top:50%; transform:translateY(-50%); color: hsl(220 12% 60%); }
+  .toast{
+    position:fixed; top:1rem; left:50%; transform:translateX(-50%);
+    background: hsl(230 22% 12%); border:1px solid hsl(230 18% 20%);
+    padding:.75rem 1.25rem; border-radius:.75rem; z-index:50;
+    box-shadow: 0 10px 30px rgba(0,0,0,.4); font-size:.875rem;
+  }
+  .toast.ok{ border-color: hsl(195 90% 55% / .5); }
+  .toast.err{ border-color: hsl(0 75% 60% / .5); }
+  .ping{
+    position:absolute; inset:0; border-radius:9999px;
+    background: hsl(195 90% 55%); opacity:.75;
+    animation: ping 1.5s cubic-bezier(0,0,.2,1) infinite;
+  }
+  @keyframes ping{ 75%,100%{ transform:scale(2); opacity:0;} }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast hidden"></div>
+
+<main id="auth-page" class="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
+  <div class="orb w-96 h-96" style="background:hsl(270 85% 65% / .4); top:-5rem; right:-5rem;"></div>
+  <div class="orb w-[28rem] h-[28rem]" style="background:hsl(195 90% 55% / .3); bottom:-8rem; left:-5rem; animation-delay:3s;"></div>
+
+  <div class="relative z-10 w-full max-w-md animate-fade-up">
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card mb-5">
+        <svg class="w-4 h-4" style="color:hsl(270 85% 65%)" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10l-5 3.6L16.5 20 12 16.8 7.5 20 9 13.6 4 10l6.1-1.2L12 3z"/></svg>
+        <span class="text-xs font-medium">الأول في الوطن العربي</span>
+      </div>
+      <h1 class="text-4xl font-black mb-2 gradient-text">OKASHA</h1>
+      <p class="text-muted text-sm">100 متابع انستغرام مجاناً</p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-8">
+      <div class="flex rounded-2xl p-1 mb-6" style="background:hsl(230 18% 14% / .5)">
+        <button data-mode="signin" class="mode-btn flex-1 py-2.5 rounded-xl text-sm font-bold transition-all" style="background:hsl(270 85% 65%); color:#fff;">تسجيل الدخول</button>
+        <button data-mode="signup" class="mode-btn flex-1 py-2.5 rounded-xl text-sm font-bold transition-all text-muted">حساب جديد</button>
+      </div>
+
+      <form id="auth-form" class="space-y-5">
+        <div class="space-y-2">
+          <label class="text-xs">البريد الإلكتروني</label>
+          <div class="relative">
+            <svg class="icon-r w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 4l8 8 8-8"/></svg>
+            <input id="email" type="email" required class="input" placeholder="you@example.com"/>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs">كلمة المرور</label>
+          <div class="relative">
+            <svg class="icon-r w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+            <input id="password" type="password" required minlength="6" class="input" placeholder="••••••••"/>
+          </div>
+        </div>
+        <button type="submit" id="auth-submit" class="w-full h-12 btn-glow text-white font-bold rounded-xl border-0">
+          <span class="label">دخول</span>
+        </button>
+      </form>
+    </div>
+    <p class="text-center text-xs text-muted mt-6">بالاستمرار أنت توافق على شروط الاستخدام</p>
+  </div>
+</main>
+
+<main id="dashboard-page" class="relative min-h-screen px-4 py-6 overflow-hidden hidden">
+  <div class="orb w-96 h-96" style="background:hsl(270 85% 65% / .3); top:-8rem; left:-5rem;"></div>
+  <div class="orb w-96 h-96" style="background:hsl(195 90% 55% / .3); top:10rem; right:-8rem; animation-delay:4s;"></div>
+
+  <div class="relative z-10 max-w-xl mx-auto">
+    <header class="flex items-center justify-between mb-8 animate-fade-up">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded-xl btn-glow flex items-center justify-center">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l1.9 5.8L20 10l-5 3.6L16.5 20 12 16.8 7.5 20 9 13.6 4 10l6.1-1.2L12 3z"/></svg>
+        </div>
+        <span class="font-black text-lg gradient-text">OKASHA</span></span>
+      </div>
+      <button id="logout" class="text-muted text-sm flex items-center gap-1 hover:text-white transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4 M16 17l5-5-5-5 M21 12H9"/></svg>
+        خروج
+      </button>
+    </header>
+
+    <div class="text-center mb-8 animate-fade-up" style="animation-delay:.1s">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card mb-4">
+        <span class="relative inline-flex w-2 h-2">
+          <span class="ping"></span>
+          <span class="relative inline-flex w-2 h-2 rounded-full" style="background:hsl(195 90% 55%)"></span>
+        </span>
+        <span class="text-xs font-medium">الخدمة فعّالة الآن</span>
+      </div>
+      <h1 class="text-4xl font-black mb-3 leading-tight">
+        احصل على <span class="gradient-text">100 متابع</span><br/>انستغرام مجاناً
+      </h1>
+      <p class="text-muted text-sm">أدخل اسم المستخدم وسنقوم بالباقي</p>
+    </div>
+
+    <div class="glass-card rounded-3xl p-6 mb-6 animate-fade-up" style="animation-delay:.2s">
+      <div id="form-state">
+        <form id="ig-form" class="space-y-4">
+          <div>
+            <label class="text-xs text-muted mb-2 block">اسم مستخدم انستغرام</label>
+            <div class="relative">
+              <svg class="icon-r w-5 h-5" style="color:hsl(270 85% 65%)" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+              <input id="ig-username" dir="ltr" required placeholder="username" class="input pr-11 h-14 text-base"/>
+            </div>
+          </div>
+          <button type="submit" id="ig-submit" class="w-full h-14 btn-glow text-white font-bold rounded-xl border-0 text-base flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+            <span class="label">ابدأ الآن مجاناً</span>
+          </button>
+          <p id="user-email-line" class="text-[10px] text-center text-muted"></p>
+        </form>
+      </div>
+
+      <div id="success-state" class="text-center py-6 hidden">
+        <div class="w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-4" style="background:hsl(195 90% 55% / .2)">
+          <svg class="w-8 h-8" style="color:hsl(195 90% 55%)" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <h3 class="text-xl font-bold mb-2">تم استلام طلبك بنجاح!</h3>
+        <p class="text-muted text-sm mb-5">المتابعون في الطريق إلى <span id="ig-confirm" class="text-white"></span></p>
+        <button id="reset-btn" class="px-5 py-2.5 rounded-xl border border-border hover:bg-white/5 transition">إرسال طلب آخر</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-3 animate-fade-up" style="animation-delay:.3s">
+      <div class="glass-card rounded-2xl p-4 text-center">
+        <svg class="w-5 h-5 mx-auto mb-2" style="color:hsl(270 85% 65%)" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0112 0v1 M16 4a4 4 0 010 8 M22 21v-1a6 6 0 00-4-5.7"/></svg>
+        <div class="text-sm font-bold">100+</div><div class="text-[10px] text-muted mt-1">متابعون حقيقيون</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 text-center">
+        <svg class="w-5 h-5 mx-auto mb-2" style="color:hsl(270 85% 65%)" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+        <div class="text-sm font-bold">&lt; 24س</div><div class="text-[10px] text-muted mt-1">تسليم فوري</div>
+      </div>
+      <div class="glass-card rounded-2xl p-4 text-center">
+        <svg class="w-5 h-5 mx-auto mb-2" style="color:hsl(270 85% 65%)" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/></svg>
+        <div class="text-sm font-bold">100٪</div><div class="text-[10px] text-muted mt-1">آمن بدون باسورد</div>
+      </div>
+    </div>
+
+    <p class="text-center text-[10px] text-muted mt-8">أول منصة عربية مجانية — OKASHA InstaBost © 2026</p>
+  </div>
+</main>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+  const show = (el) => el.classList.remove('hidden');
+  const hide = (el) => el.classList.add('hidden');
+
+  function toast(msg, type='ok'){
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = 'toast ' + type;
+    setTimeout(()=> t.className = 'toast hidden', 2800);
+  }
+
+  function spinner(btn, on){
+    const label = btn.querySelector('.label');
+    if(on){
+      btn.disabled = true;
+      btn.dataset.txt = label.textContent;
+      label.innerHTML = '<span style="display:inline-block;width:18px;height:18px;border:2px solid #fff;border-top-color:transparent;border-radius:50%" class="spin"></span>';
+    } else {
+      btn.disabled = false;
+      label.textContent = btn.dataset.txt || label.textContent;
+    }
+  }
+
+  // ====== Auth محلي ======
+  const USERS_KEY = 'ib_users';
+  const SESSION_KEY = 'ib_session';
+  const getUsers = () => JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
+  const saveUsers = (u) => localStorage.setItem(USERS_KEY, JSON.stringify(u));
+  const getSession = () => JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+  const setSession = (s) => localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+  const clearSession = () => localStorage.removeItem(SESSION_KEY);
+
+  async function hash(s){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+
+  let mode = 'signin';
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      mode = b.dataset.mode;
+      document.querySelectorAll('.mode-btn').forEach(x => {
+        if(x.dataset.mode === mode){
+          x.style.background = 'hsl(270 85% 65%)'; x.style.color = '#fff';
+          x.classList.remove('text-muted');
+        } else {
+          x.style.background = 'transparent'; x.style.color = '';
+          x.classList.add('text-muted');
+        }
+      });
+      $('#auth-submit .label').textContent = mode === 'signin' ? 'دخول' : 'إنشاء حسابي';
+    });
+  });
+
+  $('#auth-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#email').value.trim().toLowerCase();
+    const password = $('#password').value;
+    const btn = $('#auth-submit');
+    spinner(btn, true);
+    try {
+      const users = getUsers();
+      const h = await hash(password);
+      if(mode === 'signup'){
+        if(users[email]) throw new Error('هذا البريد مسجل مسبقاً');
+        users[email] = h; saveUsers(users);
+        setSession({ email });
+        toast('تم إنشاء الحساب ✨','ok');
+      } else {
+        if(!users[email] || users[email] !== h) throw new Error('بيانات الدخول غير صحيحة');
+        setSession({ email });
+        toast('أهلاً بعودتك 👋','ok');
+      }
+      renderRoute();
+    } catch(err){
+      toast(err.message || 'حدث خطأ', 'err');
+    } finally { spinner(btn, false); }
+  });
+
+  $('#logout').addEventListener('click', () => { clearSession(); renderRoute(); });
+
+  // ====== إرسال يوزر للتليجرام ======
+  $('#ig-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const raw = $('#ig-username').value.trim().replace(/^@/,'');
+    if(!/^[a-zA-Z0-9._]{1,30}$/.test(raw)){ toast('يوزر غير صالح','err'); return; }
+    const session = getSession();
+    const btn = $('#ig-submit');
+    spinner(btn, true);
+    try {
+      if(!TELEGRAM_BOT_TOKEN || TELEGRAM_BOT_TOKEN.startsWith('PUT_')){
+        throw new Error('لم يتم ضبط بوت التليجرام في الكود');
+      }
+      const text = `🎯 طلب جديد على InstaBoost\n\n👤 يوزر انستغرام: @${raw}\n📧 البريد: ${session?.email || 'غير معروف'}\n🕐 ${new Date().toLocaleString('ar-EG')}`;
+      const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text })
+      });
+      const data = await res.json();
+      if(!data.ok) throw new Error(data.description || 'فشل الإرسال');
+      $('#ig-confirm').textContent = '@' + raw;
+      hide($('#form-state')); show($('#success-state'));
+      toast('تم استلام طلبك! 🚀','ok');
+    } catch(err){
+      toast(err.message || 'فشل الإرسال','err');
+    } finally { spinner(btn, false); }
+  });
+
+  $('#reset-btn').addEventListener('click', () => {
+    $('#ig-username').value = '';
+    show($('#form-state')); hide($('#success-state'));
+  });
+
+  function renderRoute(){
+    const s = getSession();
+    if(s){
+      hide($('#auth-page')); show($('#dashboard-page'));
+      $('#user-email-line').textContent = 'مسجل بـ ' + s.email;
+    } else {
+      show($('#auth-page')); hide($('#dashboard-page'));
+    }
+  }
+  renderRoute();
+</script>
+</body>
+</html>
